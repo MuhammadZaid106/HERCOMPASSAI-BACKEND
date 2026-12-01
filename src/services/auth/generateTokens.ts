@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env.js";
 
@@ -34,6 +35,7 @@ export function generateAccessToken(payload: AccessTokenPayload): string {
 export function generateRefreshToken(payload: RefreshTokenPayload): string {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
     expiresIn: env.JWT_REFRESH_EXPIRES_IN as jwt.SignOptions["expiresIn"],
+    jwtid: randomUUID(),
   });
 }
 
