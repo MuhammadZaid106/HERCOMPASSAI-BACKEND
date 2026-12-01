@@ -20,6 +20,10 @@ import { connectDB } from "./models/index.js";
 
 const app: Express = express();
 
+// Trust the first reverse-proxy hop (DreamHost Nginx/Apache or Vercel) so
+// req.ip reflects the real visitor IP and express-rate-limit tracks per-user limits.
+app.set("trust proxy", 1);
+
 // ─── Lazy DB Init (Vercel Serverless) ────────────────────────────────────────
 // On Vercel, there is no persistent process, so we connect to the DB lazily
 // on the first request and cache the promise so it only runs once per cold start.

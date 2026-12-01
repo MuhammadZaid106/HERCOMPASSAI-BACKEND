@@ -71,18 +71,20 @@ export async function issueSession(user: User): Promise<{
   accessToken: string;
   refreshToken: string;
 }> {
+  const familyId = crypto.randomUUID();
   const accessToken = generateAccessToken({
     userId: user.id,
     email: user.email,
     role: user.role,
     plan: user.plan,
+    sessionId: familyId,
   });
   const refreshToken = generateRefreshToken({ userId: user.id });
 
   await RefreshToken.create({
     userId: user.id,
     tokenHash: hashRefreshToken(refreshToken),
-    familyId: crypto.randomUUID(),
+    familyId,
     expiresAt: refreshTokenExpiry(),
   });
 
@@ -360,11 +362,13 @@ export async function refreshController(req: Request, res: Response): Promise<vo
       const user = await User.findByPk(payload.userId, { transaction });
       if (!user) return { kind: "reject" as const, verdict: "unknown" as const };
 
+      const familyId = stored.familyId ?? crypto.randomUUID();
       const accessToken = generateAccessToken({
         userId: user.id,
         email: user.email,
         role: user.role,
         plan: user.plan,
+        sessionId: familyId,
       });
       const nextRefreshToken = generateRefreshToken({ userId: user.id });
       const nextTokenHash = hashRefreshToken(nextRefreshToken);
@@ -379,7 +383,7 @@ export async function refreshController(req: Request, res: Response): Promise<vo
           tokenHash: nextTokenHash,
           // Inherit the family so a replay of any ancestor can nuke the lineage.
           // Legacy rows without a family start their own lineage.
-          familyId: stored.familyId ?? crypto.randomUUID(),
+          familyId,
           expiresAt: refreshTokenExpiry(),
         },
         { transaction },

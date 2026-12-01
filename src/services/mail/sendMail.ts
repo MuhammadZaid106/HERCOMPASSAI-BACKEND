@@ -25,12 +25,10 @@ export interface MailMessage {
   subject: string;
   text: string;
   html: string;
+  replyTo?: string;
 }
 
 export async function sendMail(message: MailMessage): Promise<boolean> {
-  mailLog.info(`sendMail called — to: ${message.to}, subject: "${message.subject}"`);
-  mailLog.info(`SMTP_USER="${env.SMTP_USER}", MAIL_FROM="${env.MAIL_FROM}", APP_PASSWORD length=${env.SMTP_APP_PASSWORD.length}`);
-
   if (!mailIsConfigured()) {
     mailLog.warn("Mail is not configured, so the message was not sent.");
     return false;
@@ -40,7 +38,7 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
     service: "gmail",
     auth: {
       user: env.SMTP_USER,
-      pass: env.SMTP_APP_PASSWORD,
+      pass: env.SMTP_APP_PASSWORD.replace(/\s+/g, ""),
     },
   });
 
@@ -48,6 +46,7 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
     const info = await transport.sendMail({
       from: `"HerCompassAI" <${env.MAIL_FROM}>`,
       to: message.to,
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
       subject: message.subject,
       text: message.text,
       html: message.html,
@@ -59,10 +58,10 @@ export async function sendMail(message: MailMessage): Promise<boolean> {
         },
       ],
     });
-    mailLog.info(`✅ Sent "${message.subject}" — messageId: ${info.messageId}, response: ${info.response}`);
+    mailLog.info("Email sent successfully", { messageId: info.messageId });
     return true;
   } catch (err) {
-    mailLog.error(`❌ sendMail FAILED for "${message.subject}" to ${message.to}`, err);
+    mailLog.error("Email delivery failed", err);
     throw err;
   }
 }

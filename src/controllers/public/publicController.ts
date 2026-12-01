@@ -1,9 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
+import { z } from "zod";
 import { listAcademyLessons } from "../../services/partner/academyCatalog.js";
 import { listApprovedEvidence, clinicianReviewSummary } from "../../services/ai-gateway/evidenceService.js";
 import { createGuestSnapshot } from "../../services/onboarding/guestSnapshotService.js";
 import { guestSnapshotPayloadSchema } from "../onboarding/onboardingSchemas.js";
 import { env } from "../../config/env.js";
+import { mailIsConfigured, renderNoticeEmail, sendMail } from "../../services/mail/sendMail.js";
 import { sendSuccess, sendError } from "../../utils/apiResponse.js";
 import { logger } from "../../utils/logger.js";
 
@@ -157,6 +159,106 @@ export async function postGuestSnapshot(
       // The browser keeps this to claim the guest account if they sign up.
       claimToken: outcome.claimToken,
       expiresAt: outcome.expiresAt,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+const contactPayloadSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Please enter your name (at least 2 characters).")
+    .max(100, "Name must be 100 characters or fewer."),
+  email: z
+    .string()
+    .trim()
+    .email("Please enter a valid email address.")
+    .max(254, "Email address is too long."),
+  topic: z
+    .string()
+    .trim()
+    .min(2, "Please select an inquiry topic.")
+    .max(120, "Inquiry topic is too long."),
+  message: z
+    .string()
+    .trim()
+    .min(10, "Please enter a message of at least 10 characters.")
+    .max(4000, "Message must be 4000 characters or fewer."),
+});
+
+/**
+ * POST /api/public/contact
+ * Public contact inquiry submission with server-side validation and email relay.
+ */
+export async function postContactMessage(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const validation = contactPayloadSchema.safeParse(req.body);
+    if (!validation.success) {
+      sendError(res, 400, "Please check your contact form details.", validation.error.flatten().fieldErrors);
+      return;
+    }
+
+    const { name, email, topic, message } = validation.data;
+    const recipient = env.MAIL_FROM.trim() || env.SMTP_USER.trim();
+
+    if (!mailIsConfigured() || !recipient) {
+      publicLog.error("Public contact email delivery is unavailable because SMTP is not configured.");
+      sendError(
+        res,
+        503,
+        "We couldn't send your message right now. Please email support@hercompassai.com directly.",
+      );
+      return;
+    }
+
+    const emailBody = renderNoticeEmail({
+      heading: `New Contact Inquiry: ${topic}`,
+      paragraphs: [
+        `From: ${name} (${email})`,
+        `Topic: ${topic}`,
+        message,
+      ],
+      footnote: "Sent via the HerCompassAI public contact form. Reply directly to respond to the sender.",
+    });
+    let mailed: boolean;
+    try {
+      mailed = await sendMail({
+        to: recipient,
+        replyTo: email,
+        subject: `[HerCompassAI Contact] ${topic} — ${name}`,
+        text: emailBody.text,
+        html: emailBody.html,
+      });
+    } catch (mailError) {
+      publicLog.error("Public contact email delivery failed", mailError);
+      sendError(
+        res,
+        502,
+        "We couldn't send your message right now. Please try again or email support@hercompassai.com directly.",
+      );
+      return;
+    }
+
+    if (!mailed) {
+      sendError(
+        res,
+        503,
+        "We couldn't send your message right now. Please try again or email support@hercompassai.com directly.",
+      );
+      return;
+    }
+
+    publicLog.info(`Public contact inquiry sent (${topic}) from ${email}`);
+    sendSuccess(res, 200, "Thank you! Your message has been received. We will reply within 24 hours.", {
+      received: true,
+      mailed,
+      topic,
     });
   } catch (error) {
     next(error);

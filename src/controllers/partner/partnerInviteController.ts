@@ -11,7 +11,11 @@ export async function getPartnerInvite(req: Request, res: Response, next: NextFu
     const token = String(req.params.token ?? "");
     const invite = await readPartnerInvite(token);
     if (!invite) {
-      sendError(res, 404, "This invitation is no longer open.");
+      sendError(
+        res,
+        404,
+        "This invitation link is invalid or unavailable. Ask the person who invited you to send a new link.",
+      );
       return;
     }
     sendSuccess(res, 200, "Invitation", invite);

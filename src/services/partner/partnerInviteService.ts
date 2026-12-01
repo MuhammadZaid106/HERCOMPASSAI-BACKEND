@@ -262,8 +262,28 @@ export async function respondToPartnerInvite(input: {
   partnerEmail?: string;
 }): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
   const invite = await PartnerInvite.findOne({ where: { tokenHash: hashInviteToken(input.rawToken) } });
-  if (!invite || invite.expiresAt.getTime() < Date.now() || invite.status !== "sent") {
-    return { ok: false, status: 404, message: "This invitation is no longer open." };
+  if (!invite) {
+    return {
+      ok: false,
+      status: 404,
+      message: "This invitation link is invalid. Ask the person who invited you to send a new link.",
+    };
+  }
+  if (invite.expiresAt.getTime() <= Date.now()) {
+    return {
+      ok: false,
+      status: 410,
+      message: "This invitation has expired. Ask the person who invited you to send a new invitation link.",
+    };
+  }
+  if (invite.status !== "sent") {
+    const message =
+      invite.status === "accepted"
+        ? "This invitation has already been accepted. Ask the person who invited you to check the connection."
+        : invite.status === "declined"
+          ? "This invitation was declined. Ask the person who invited you to send a new link if you want to join."
+          : "This invitation is no longer active. Ask the person who invited you to send a new invitation link.";
+    return { ok: false, status: 409, message };
   }
 
   if (input.decision === "accepted") {

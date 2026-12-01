@@ -2,14 +2,16 @@ import { Router, type IRouter } from "express";
 import {
   getPublicAcademyEpisodes,
   getPublicEvidenceSummary,
+  postContactMessage,
   postGuestSnapshot,
 } from "../../controllers/public/publicController.js";
-import { aiRateLimiter } from "../../middleware/rateLimiter.js";
+import { aiRateLimiter, generalRateLimiter } from "../../middleware/rateLimiter.js";
 
 const router: IRouter = Router();
 
 router.get("/academy/episodes", getPublicAcademyEpisodes);
 router.get("/evidence/summary", getPublicEvidenceSummary);
+router.post("/contact", generalRateLimiter, postContactMessage);
 
 /**
  * One free, no-signup Personal Menopause Snapshot.

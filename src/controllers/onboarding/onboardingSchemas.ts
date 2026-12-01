@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const onboardingPayloadSchema = z.object({
+const onboardingPayloadObject = z.object({
   version: z.string().optional().default("1.0"),
   isCompleted: z.boolean().optional().default(true),
   consentAccepted: z.literal(true),
@@ -146,6 +146,31 @@ export const onboardingPayloadSchema = z.object({
   ]),
 });
 
+/**
+ * Consent names a recipient. A checked share-data consent without a partner
+ * email has nowhere to send the summary, so that combination is rejected.
+ * With consent off, a blank email stays valid.
+ */
+function requirePartnerEmailWhenConsent<T extends z.ZodRawShape>(
+  schema: z.ZodObject<T>
+) {
+  return schema.superRefine((data, ctx) => {
+    const record = data as { partnerConsent?: boolean; partnerEmail?: string | null };
+    if (!record.partnerConsent) return;
+
+    const email = (record.partnerEmail ?? "").trim();
+    if (!email || !z.string().email().safeParse(email).success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["partnerEmail"],
+        message: "Partner email is required when you consent to share data.",
+      });
+    }
+  });
+}
+
+export const onboardingPayloadSchema = requirePartnerEmailWhenConsent(onboardingPayloadObject);
+
 export type OnboardingPayload = z.infer<typeof onboardingPayloadSchema>;
 
 /**
@@ -156,8 +181,10 @@ export type OnboardingPayload = z.infer<typeof onboardingPayloadSchema>;
  * server-side key for the one-free allowance. The fingerprint is not an
  * identity and is never trusted on its own.
  */
-export const guestSnapshotPayloadSchema = onboardingPayloadSchema.extend({
-  fingerprint: z.string().min(8).max(256),
-});
+export const guestSnapshotPayloadSchema = requirePartnerEmailWhenConsent(
+  onboardingPayloadObject.extend({
+    fingerprint: z.string().min(8).max(256),
+  })
+);
 
 export type GuestSnapshotPayload = z.infer<typeof guestSnapshotPayloadSchema>;

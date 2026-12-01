@@ -12,6 +12,7 @@ export interface AccessTokenPayload {
   email: string;
   role: UserRole;
   plan: "free" | "plus" | "premium";
+  sessionId: string;
 }
 
 export interface RefreshTokenPayload {

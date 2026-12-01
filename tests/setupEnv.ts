@@ -15,6 +15,9 @@ process.env.JWT_SECRET =
   process.env.JWT_SECRET ?? "test-access-secret-0000000000000000000000000000";
 process.env.JWT_REFRESH_SECRET =
   process.env.JWT_REFRESH_SECRET ?? "test-refresh-secret-0000000000000000000000000000";
+process.env.SMTP_USER = "";
+process.env.SMTP_APP_PASSWORD = "";
+process.env.MAIL_FROM = "";
 
 // Allow the whole chain (med42, llama, gemini) to be attempted before
 // the deterministic fallback serves. Production keeps the tighter latency budget.
