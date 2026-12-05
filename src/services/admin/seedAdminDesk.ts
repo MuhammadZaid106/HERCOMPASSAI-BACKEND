@@ -62,6 +62,7 @@ export async function seedAdminDesk(): Promise<void> {
             takeaway: item.takeaway,
             listenContext: item.listenContext,
             audioUrl: item.audioUrl,
+            videoUrl: item.videoUrl,
           },
         })),
       );
@@ -125,6 +126,7 @@ export async function seedAdminDesk(): Promise<void> {
         takeaway: item.takeaway,
         listenContext: item.listenContext,
         audioUrl: item.audioUrl,
+        videoUrl: item.videoUrl,
       },
     })),
   ]);

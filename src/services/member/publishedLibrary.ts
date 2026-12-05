@@ -98,6 +98,7 @@ const academyBody = z.object({
   takeaway: z.string().trim().max(500).optional(),
   listenContext: z.string().trim().max(200).optional(),
   audioUrl: z.string().trim().url().optional(),
+  videoUrl: z.string().trim().url().optional(),
 });
 
 const evidenceExplanationBody = z.object({

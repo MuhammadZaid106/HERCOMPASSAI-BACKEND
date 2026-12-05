@@ -14,6 +14,7 @@ export interface AcademyLesson {
   takeaway?: string;
   listenContext?: string;
   audioUrl?: string;
+  videoUrl?: string;
 }
 
 /**
@@ -180,6 +181,7 @@ function parseLesson(row: ContentPiece): AcademyLesson | null {
     takeaway: typeof body.takeaway === "string" ? body.takeaway : undefined,
     listenContext: typeof body.listenContext === "string" ? body.listenContext : undefined,
     audioUrl: typeof body.audioUrl === "string" ? body.audioUrl : undefined,
+    videoUrl: typeof body.videoUrl === "string" ? body.videoUrl : undefined,
   };
 }
 
@@ -204,6 +206,7 @@ export async function seedAcademyLessonsIfEmpty(): Promise<void> {
             takeaway: item.takeaway,
             listenContext: item.listenContext,
             audioUrl: item.audioUrl,
+            videoUrl: item.videoUrl,
           },
         })),
       );
